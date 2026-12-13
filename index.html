@@ -1,0 +1,479 @@
+
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>محاسبه سطح مقطع کابل و افت ولتاژ</title>
+
+<style>
+* {
+    box-sizing: border-box;
+}
+
+body {
+    font-family: Tahoma, Arial;
+    background: #eef2f7;
+    margin: 0;
+    padding: 20px;
+    color: #243247;
+}
+
+.container {
+    max-width: 1100px;
+    margin: auto;
+}
+
+.header {
+    background: #17365d;
+    color: white;
+    padding: 22px;
+    border-radius: 12px;
+    text-align: center;
+    margin-bottom: 20px;
+}
+
+.panel {
+    background: white;
+    padding: 20px;
+    border-radius: 12px;
+    margin-bottom: 18px;
+    box-shadow: 0 3px 12px #00000010;
+}
+
+h3 {
+    color: #17365d;
+    margin-top: 0;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+    gap: 15px;
+}
+
+label {
+    display: block;
+    font-size: 13px;
+    margin-bottom: 7px;
+    font-weight: bold;
+}
+
+input, select {
+    width: 100%;
+    padding: 11px;
+    border: 1px solid #ccd5e0;
+    border-radius: 7px;
+    font-size: 15px;
+    background: white;
+}
+
+button {
+    background: #087dbe;
+    color: white;
+    border: 0;
+    padding: 13px 25px;
+    border-radius: 7px;
+    cursor: pointer;
+    font-size: 15px;
+    margin-top: 18px;
+}
+
+button:hover {
+    background: #075e91;
+}
+
+.result {
+    background: #e8f6ed;
+    border: 1px solid #9bd3ac;
+    border-radius: 10px;
+    padding: 18px;
+    margin-top: 15px;
+}
+
+.cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+}
+
+.card {
+    background: #f1f5fa;
+    padding: 16px;
+    border-radius: 8px;
+    text-align: center;
+}
+
+.card strong {
+    display: block;
+    font-size: 22px;
+    color: #087dbe;
+    margin-top: 8px;
+}
+
+.table-wrap {
+    overflow-x: auto;
+}
+
+table {
+    border-collapse: collapse;
+    width: 100%;
+    min-width: 650px;
+    margin-top: 15px;
+    font-size: 13px;
+}
+
+th, td {
+    border: 1px solid #dce3eb;
+    padding: 10px;
+    text-align: center;
+}
+
+th {
+    background: #17365d;
+    color: white;
+}
+
+tr:nth-child(even) {
+    background: #f3f6fa;
+}
+
+.good {
+    color: green;
+    font-weight: bold;
+}
+
+.bad {
+    color: red;
+    font-weight: bold;
+}
+
+.note {
+    color: #65748a;
+    font-size: 12px;
+    line-height: 2;
+}
+
+@media print {
+    button {
+        display: none;
+    }
+    body {
+        background: white;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<div class="header">
+    <h2>نرم افزار طراحی و محاسبه کابل</h2>
+    <p>محاسبه سطح مقطع کابل و افت ولتاژ</p>
+</div>
+
+<div class="panel">
+
+<h3>مشخصات بار و شبکه</h3>
+
+<div class="grid">
+
+<div>
+<label>نوع ورودی</label>
+<select id="inputMode">
+<option value="power">توان (kW)</option>
+<option value="current">جریان (A)</option>
+</select>
+</div>
+
+<div>
+<label>توان یا جریان</label>
+<input id="load" type="number" value="30" min="0.001" step="any">
+</div>
+
+<div>
+<label>نوع شبکه</label>
+<select id="phase">
+<option value="3">سه فاز</option>
+<option value="1">تک فاز</option>
+</select>
+</div>
+
+<div>
+<label>ولتاژ شبکه (V)</label>
+<input id="voltage" type="number" value="400" min="1">
+</div>
+
+<div>
+<label>طول کابل (متر)</label>
+<input id="length" type="number" value="100" min="0.01">
+</div>
+
+<div>
+<label>ضریب توان Cos φ</label>
+<input id="cosphi" type="number" value="0.85" min="0.01" max="1" step="0.01">
+</div>
+
+<div>
+<label>جنس هادی</label>
+<select id="material">
+<option value="1">مس</option>
+<option value="1.64">آلومینیوم (تقریبی)</option>
+</select>
+</div>
+
+<div>
+<label>نوع نصب</label>
+<select id="installation">
+<option value="IA">جدول IA</option>
+<option value="IG">جدول IG</option>
+</select>
+</div>
+
+<div>
+<label>حداکثر افت ولتاژ (%)</label>
+<input id="maxDrop" type="number" value="5" min="0.1" step="0.1">
+</div>
+
+</div>
+
+<button onclick="calculate()">محاسبه کابل</button>
+<button onclick="window.print()">چاپ گزارش</button>
+
+<div id="error"></div>
+
+</div>
+
+<div class="panel" id="resultPanel" style="display:none">
+
+<h3>نتیجه محاسبات</h3>
+
+<div class="cards">
+
+<div class="card">
+جریان بار
+<strong id="currentResult">-</strong>
+</div>
+
+<div class="card">
+سطح مقطع پیشنهادی
+<strong id="sectionResult">-</strong>
+</div>
+
+<div class="card">
+افت ولتاژ
+<strong id="dropResult">-</strong>
+</div>
+
+<div class="card">
+درصد افت ولتاژ
+<strong id="percentResult">-</strong>
+</div>
+
+</div>
+
+<div id="status" class="result"></div>
+
+</div>
+
+<div class="panel">
+
+<h3>جدول بررسی تمام سطح مقاطع</h3>
+
+<div class="table-wrap">
+<table>
+<thead>
+<tr>
+<th>سطح مقطع mm²</th>
+<th>جریان مجاز A</th>
+<th>مقاومت Ω/km</th>
+<th>افت ولتاژ V</th>
+<th>افت ولتاژ %</th>
+<th>وضعیت جریان</th>
+<th>وضعیت افت</th>
+</tr>
+</thead>
+<tbody id="tableBody">
+</tbody>
+</table>
+</div>
+
+<p class="note">
+مقادیر مقاومت و راکتانس از اطلاعات ورودی سازنده دریافت شده‌اند.
+مقاومت آلومینیوم در این نسخه به‌صورت تقریبی از ضریب 1.64 استفاده می‌کند.
+نتایج نیازمند بررسی شرایط واقعی نصب و استانداردهای طراحی هستند.
+</p>
+
+</div>
+</div>
+
+<script>
+
+// Cable data supplied by user
+
+const K = [
+1.5,2.5,4,6,10,16,25,35,
+50,70,95,120,150,185,240,300
+];
+
+const R0 = [
+12.1,7.41,4.61,3.08,
+1.83,1.15,0.727,0.524,
+0.387,0.268,0.193,0.153,
+0.124,0.0991,0.0754,0.0601
+];
+
+const X = [
+0.121,0.112,0.059,0.053,
+0.046,0.041,0.09,0.087,
+0.087,0.084,0.084,0.082,
+0.082,0.082,0.081,0.081
+];
+
+const IA = [
+18.5,25,34,48,66,89,106,131,
+159,202,244,292,324,371,436,481
+];
+
+const IG = [
+26,34,54,68,90,116,128,157,
+185,228,275,313,353,399,464,524
+];
+
+function calculate() {
+
+    const mode = document.getElementById("inputMode").value;
+    const load = Number(document.getElementById("load").value);
+    const phase = Number(document.getElementById("phase").value);
+    const voltage = Number(document.getElementById("voltage").value);
+    const length = Number(document.getElementById("length").value);
+    const cosphi = Number(document.getElementById("cosphi").value);
+    const material = Number(document.getElementById("material").value);
+    const installation = document.getElementById("installation").value;
+    const maxDrop = Number(document.getElementById("maxDrop").value);
+
+    const error = document.getElementById("error");
+    error.innerHTML = "";
+
+    if (
+        !Number.isFinite(load) || load <= 0 ||
+        !Number.isFinite(voltage) || voltage <= 0 ||
+        !Number.isFinite(length) || length <= 0 ||
+        !Number.isFinite(cosphi) || cosphi <= 0 || cosphi > 1 ||
+        !Number.isFinite(maxDrop) || maxDrop <= 0
+    ) {
+        error.innerHTML = '<p class="bad">لطفاً تمام ورودی‌ها را به‌درستی وارد کنید.</p>';
+        return;
+    }
+
+    // Calculate load current
+
+    let current;
+
+    if (mode === "power") {
+        current = load * 1000 /
+        (phase === 3
+        ? Math.sqrt(3) * voltage * cosphi
+        : voltage * cosphi);
+    } else {
+        current = load;
+    }
+
+    const sinphi = Math.sqrt(1 - cosphi * cosphi);
+
+    const factor = phase === 3 ? Math.sqrt(3) : 2;
+
+    const capacity = installation === "IA" ? IA : IG;
+
+    const results = [];
+
+    let selected = null;
+
+    let rows = "";
+
+    for (let i = 0; i < K.length; i++) {
+
+        const R = R0[i] * material;
+        const reactance = X[i];
+
+        const drop = factor * current * (length / 1000) *
+        (R * cosphi + reactance * sinphi);
+
+        const percent = drop / voltage * 100;
+
+        const currentOK = capacity[i] >= current;
+        const voltageOK = percent <= maxDrop;
+
+        const valid = currentOK && voltageOK;
+
+        const item = {
+            section: K[i],
+            capacity: capacity[i],
+            drop: drop,
+            percent: percent,
+            valid: valid
+        };
+
+        results.push(item);
+
+        if (valid && selected === null) {
+            selected = item;
+        }
+
+        rows += `
+        <tr>
+        <td>${K[i]}</td>
+        <td>${capacity[i]}</td>
+        <td>${R.toFixed(4)}</td>
+        <td>${drop.toFixed(2)}</td>
+        <td>${percent.toFixed(2)}%</td>
+        <td class="${currentOK ? 'good':'bad'}">
+        ${currentOK ? 'مجاز':'غیرمجاز'}
+        </td>
+        <td class="${voltageOK ? 'good':'bad'}">
+        ${voltageOK ? 'مجاز':'غیرمجاز'}
+        </td>
+        </tr>`;
+    }
+
+    document.getElementById("tableBody").innerHTML = rows;
+
+    document.getElementById("resultPanel").style.display = "block";
+
+    document.getElementById("currentResult").textContent =
+        current.toFixed(2) + " A";
+
+    if (selected) {
+
+        document.getElementById("sectionResult").textContent =
+            selected.section + " mm²";
+
+        document.getElementById("dropResult").textContent =
+            selected.drop.toFixed(2) + " V";
+
+        document.getElementById("percentResult").textContent =
+            selected.percent.toFixed(2) + "%";
+
+        document.getElementById("status").innerHTML =
+            "<strong>کابل پیشنهادی: " +
+            selected.section + " mm²</strong><br>" +
+            "هر دو شرط جریان مجاز و افت ولتاژ برقرار است.";
+
+    } else {
+
+        document.getElementById("sectionResult").textContent = "نامناسب";
+
+        document.getElementById("dropResult").textContent = "-";
+        document.getElementById("percentResult").textContent = "-";
+
+        document.getElementById("status").innerHTML =
+            '<span class="bad">هیچ‌یک از کابل‌های جدول شرایط را تأمین نمی‌کند. باید سطح مقطع بالاتر یا شرایط طراحی متفاوت بررسی شود.</span>';
+    }
+}
+
+</script>
+
+</body>
+</html>
